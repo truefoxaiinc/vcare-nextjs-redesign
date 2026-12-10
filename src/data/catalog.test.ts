@@ -363,7 +363,7 @@ describe('flooring supplier mapping', () => {
       expect(matching[0].specifications).toMatchObject({ 'Product line': 'Premier laminate' });
       expect(isProductPublishable(matching[0])).toBe(true);
     }
-    const weissLaminate = products.filter(product => product.supplier === 'Weiss' && product.category === 'Laminate' && product.specifications['Product line'] === 'Premier laminate');
+    const weissLaminate = products.filter(product => product.supplier === 'Weiss' && product.category === 'Laminate' && product.specifications?.['Product line'] === 'Premier laminate');
     expect(weissLaminate).toHaveLength(8);
     expect(weissLaminate.every(product => Boolean(product.imageUrl))).toBe(true);
   });
@@ -388,7 +388,7 @@ describe('flooring supplier mapping', () => {
       expect(matching[0].specifications).toMatchObject({ 'Product line': 'SPC vinyl' });
       expect(isProductPublishable(matching[0])).toBe(true);
     }
-    const weissSpc = products.filter(product => product.supplier === 'Weiss' && product.category === 'Vinyl' && product.specifications['Product line'] === 'SPC vinyl');
+    const weissSpc = products.filter(product => product.supplier === 'Weiss' && product.category === 'Vinyl' && product.specifications?.['Product line'] === 'SPC vinyl');
     expect(weissSpc).toHaveLength(22);
     expect(weissSpc.every(product => Boolean(product.imageUrl))).toBe(true);
   });
