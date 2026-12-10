@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { storeHoursLines } from '@/lib/store-hours';
 
 export function Header() {
   return <>
@@ -19,12 +20,16 @@ export function Header() {
   </>;
 }
 
+export function StoreHours() {
+  return <>{storeHoursLines.map((line, index) => <span key={line}>{index > 0 && <br/>}{line}</span>)}</>;
+}
+
 export function Footer() {
   return <footer className="footer">
     <div className="container footer-main"><div className="footer-brand"><Image src="/brand/vcare-logo-footer.png" alt="Vcare Flooring Solutions" width={1000} height={283}/><p>Floors that bring warmth home. Visit our Thornton showroom and find a floor that feels like yours.</p><a href="tel:+16473914283" className="footer-phone">647 391 4283 <span>↗</span></a></div>
       <div className="footer-col"><small>EXPLORE</small><Link href="/products">All flooring</Link><Link href="/products/hardwood">Hardwood</Link><Link href="/products/engineered-hardwood">Engineered</Link><Link href="/products/laminate">Laminate</Link><Link href="/products/vinyl">Vinyl</Link><Link href="/suppliers">Suppliers</Link></div>
       <div className="footer-col"><small>HERE TO HELP</small><Link href="/installation-services">Installation</Link><Link href="/get-a-quote">Get a quote</Link><Link href="/faq">FAQs</Link><Link href="/contact-us">Contact us</Link><Link href="/blog">Flooring journal</Link><Link href="/gallery">Our work</Link></div>
-      <div className="footer-contact"><small>COME SAY HELLO</small><p>240 Barrie Street<br/>Thornton, Ontario<br/>Canada</p><a href="mailto:sales@vcarehardwoodfloors.ca">sales@vcarehardwoodfloors.ca</a><a target="_blank" rel="noreferrer" href="https://maps.google.com/?q=240+Barrie+Street+Thornton+ON">Get directions ↗</a><p className="hours">Mon–Sat · Call for showroom hours</p></div>
+      <div className="footer-contact"><small>COME SAY HELLO</small><p>240 Barrie Street<br/>Thornton, Ontario<br/>Canada</p><a href="mailto:sales@vcarehardwoodfloors.ca">sales@vcarehardwoodfloors.ca</a><a target="_blank" rel="noreferrer" href="https://maps.google.com/?q=240+Barrie+Street+Thornton+ON">Get directions ↗</a><p className="hours"><StoreHours/></p></div>
     </div><div className="container footer-bottom"><span>© {new Date().getFullYear()} Vcare Hardwood Floors. All rights reserved.</span><div><Link href="/privacy-policy">Privacy</Link><Link href="/terms">Terms</Link></div><span>Made for good living.</span></div>
   </footer>;
 }

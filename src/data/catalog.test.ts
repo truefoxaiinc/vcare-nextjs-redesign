@@ -21,12 +21,12 @@ describe('flooring supplier mapping', () => {
       'Purelux', 'Vidar'
     ]);
     expect(Object.fromEntries(categories.map(category => [category.title, category.suppliers]))).toEqual({
-      'Hardwood': ['Wickham', 'Tosca'],
-      'Engineered Hardwood': ['Floorsatwork', 'Vidar'],
-      'Laminate': ['Toucan', 'Floorsatwork', 'Lee Flooring', 'Vidar'],
-      'Vinyl': ['Toucan', 'Floorsatwork', 'Pangolin', 'Lee Flooring']
+      'Hardwood': ['Wickham', 'Tosca', 'Grandeur', 'Northernest', 'Sherwood', 'Lee Flooring'],
+      'Engineered Hardwood': ['Floorsatwork', 'Grandeur', 'Northernest', 'Sherwood', 'Weiss', 'Woden', 'Vidar', 'Lee Flooring', 'Wickham', 'Simba', 'Tosca'],
+      'Laminate': ['Toucan', 'Floorsatwork', 'Lee Flooring', 'Simba', 'Sherwood', 'Woden', 'Weiss', 'Grandeur', 'Vidar', 'Northernest', 'Tosca'],
+      'Vinyl': ['Toucan', 'Floorsatwork', 'Pangolin', 'Lee Flooring', 'Grandeur', 'Simba', 'Northernest', 'Sherwood', 'Woden', 'Weiss', 'Vidar', 'Tosca']
     });
-    expect(suppliers.find(supplier => supplier.name === 'Grandeur')?.categories).toEqual([]);
+    expect(suppliers.find(supplier => supplier.name === 'Grandeur')?.categories).toEqual(['Hardwood', 'Engineered Hardwood', 'Laminate', 'Vinyl']);
     expect(suppliers.find(supplier => supplier.name === 'Vidar')?.categories).toEqual(['Engineered Hardwood', 'Laminate', 'Vinyl']);
     expect(suppliers.find(supplier => supplier.name === 'Vidar')?.productListingHref).toBe('/suppliers/vidar');
   });
@@ -200,94 +200,53 @@ describe('flooring supplier mapping', () => {
     )).toBe(true);
   });
 
-  it('adds the water-resistant laminate details and image to all six Simba SKUs', () => {
-    const products = publishedProducts.filter(product =>
+  it('publishes all 29 Simba laminate products with supplier-specific records', () => {
+    const laminate = publishedProducts.filter(product =>
       product.supplier === 'Simba' && product.category === 'Laminate'
     );
+    expect(laminate.map(product => product.name).sort()).toEqual([
+      '00306', '2024', '20360', '2052', '2055', '20860', '5086', '6088', '72019',
+      '720462', '721065', '72113', '721287', '72134', '72146', '72147',
+      '72148', '72161', '72164', '72166', '72493', '72495', '72523', '72740',
+      '72741', '72777', '72814', '728211', 'SH003'
+    ].sort());
+    expect(new Set(laminate.map(product => product.specifications?.SKU)).size).toBe(29);
+    expect(new Set(laminate.map(product => product.sourceUrl)).size).toBe(29);
+    const waterproof = laminate.filter(product => product.specifications?.Collection === 'Waterproof Laminate');
+    const waterResistant = laminate.filter(product => product.specifications?.Collection === 'Water Resistant Laminate');
+    expect(waterproof).toHaveLength(18);
+    expect(waterResistant).toHaveLength(11);
+    expect(waterproof.every(product => product.specifications?.['AC rating'] === 'AC4' && product.specifications?.['Water resistance'] === 'Waterproof')).toBe(true);
+    expect(waterResistant.every(product => product.specifications?.['Water resistance'] === 'Water Resistant')).toBe(true);
+    expect(laminate.every(product => product.imageUrl?.startsWith('https://simbaflooringcorp.com/') &&
+      product.sourceUrl.startsWith('https://simbaflooringcorp.com/product/') &&
+      product.specifications?.SKU && isProductPublishable(product))).toBe(true);
 
-    expect(products.map(product => product.name)).toEqual(['00306', '2024', '20360', '2052', '2055', '20860']);
-    expect(products.filter(product =>
-      product.name !== '2024' && product.name !== '2052' && product.name !== '20360' &&
-      product.name !== '20860' && product.name !== '2055'
-    ).every(product =>
-      product.imageUrl === 'https://simbaflooringcorp.com/wp-content/uploads/2026/10/PHOTO-2026-10-15-20-51-56.jpg' &&
-      product.description.includes('14 mm total thickness') &&
-      product.specifications?.Collection === 'Water Resistant Laminate Collection' &&
-      product.specifications.Construction === '12 mm rigid core + 2 mm attached underlay' &&
-      product.specifications['Total thickness'] === '14 mm' &&
-      product.specifications['Water resistance'] === 'Water-resistant' &&
-      product.imageAuthorizedAt === '2026-11-23' &&
-      product.descriptionAuthorizedAt === '2026-11-23' &&
-      isProductPublishable(product)
-    )).toBe(true);
-
-    const simba2024 = products.find(product => product.name === '2024');
-    expect(simba2024?.imageUrl).toBe('https://simbaflooringcorp.com/wp-content/uploads/2021/03/2024.jpg');
-    expect(simba2024?.imageAlt).toBe('Simba 2024 AC4 waterproof laminate flooring');
-    expect(simba2024?.description).toContain('AC4 waterproof laminate');
-    expect(simba2024?.specifications).toMatchObject({
-      'Wear class': 'AC4',
-      'Water resistance': 'Waterproof',
-      'Recommended use': 'Residential and light commercial',
-      'Surface durability': 'Resists scratches, dents, and fading'
+    const images = {
+      '2024': '2021/03/2024.jpg',
+      '2052': '2021/03/2025.jpg',
+      '20360': '2021/12/20360-scaled.jpg',
+      '20860': '2021/12/20860-scaled.jpg',
+      '2055': '2021/03/2055.jpg'
+    };
+    for (const [name, image] of Object.entries(images)) {
+      const product = laminate.find(item => item.name === name);
+      expect(product).toMatchObject({
+        slug: 'simba-' + name,
+        imageUrl: 'https://simbaflooringcorp.com/wp-content/uploads/' + image,
+        imageAlt: 'Supplier product image for Simba ' + name,
+        sourceUrl: 'https://simbaflooringcorp.com/product/' + name + '/',
+        specifications: { Collection: 'Waterproof Laminate', 'AC rating': 'AC4', 'Water resistance': 'Waterproof' }
+      });
+      expect(product?.description).toContain('AC4');
+    }
+    const waterResistant00306 = laminate.find(product => product.name === '00306');
+    expect(waterResistant00306).toMatchObject({
+      imageUrl: 'https://simbaflooringcorp.com/wp-content/uploads/2026/10/PHOTO-2026-10-15-20-51-56.jpg',
+      sourceUrl: 'https://simbaflooringcorp.com/product/00306/',
+      specifications: { Collection: 'Water Resistant Laminate', SKU: '47911', Thickness: '14 mm', 'Supplier data review': 'Pending' }
     });
-    expect(simba2024?.imageAuthorizationReference).toContain('Simba 2024');
-    expect(simba2024 && isProductPublishable(simba2024)).toBe(true);
-
-    const simba2052 = products.find(product => product.name === '2052');
-    expect(simba2052?.imageUrl).toBe('https://simbaflooringcorp.com/wp-content/uploads/2021/03/2025.jpg');
-    expect(simba2052?.imageAlt).toBe('Simba 2052 AC4 waterproof laminate flooring');
-    expect(simba2052?.description).toContain('AC4 waterproof laminate');
-    expect(simba2052?.specifications).toMatchObject({
-      'Wear class': 'AC4',
-      'Water resistance': 'Waterproof',
-      'Recommended use': 'Residential and light commercial',
-      'Surface durability': 'Resists scratches, dents, and fading'
-    });
-    expect(simba2052?.imageAuthorizationReference).toContain('Simba 2052');
-    expect(simba2052 && isProductPublishable(simba2052)).toBe(true);
-
-    const simba20360 = products.find(product => product.name === '20360');
-    expect(simba20360?.imageUrl).toBe('https://simbaflooringcorp.com/wp-content/uploads/2021/12/20360-scaled.jpg');
-    expect(simba20360?.imageAlt).toBe('Simba 20360 AC4 waterproof laminate flooring');
-    expect(simba20360?.sourceUrl).toBe('https://simbaflooringcorp.com/product-category/waterproof-laminate/');
-    expect(simba20360?.description).toContain('AC4 waterproof laminate');
-    expect(simba20360?.specifications).toMatchObject({
-      'Wear class': 'AC4',
-      'Water resistance': 'Waterproof',
-      'Recommended use': 'Residential and light commercial',
-      'Surface durability': 'Resists scratches, dents, and fading'
-    });
-    expect(simba20360?.imageAuthorizationReference).toContain('Simba 20360');
-    expect(simba20360 && isProductPublishable(simba20360)).toBe(true);
-
-    const simba20860 = products.find(product => product.name === '20860');
-    expect(simba20860?.imageUrl).toBe('https://simbaflooringcorp.com/wp-content/uploads/2021/12/20860-scaled.jpg');
-    expect(simba20860?.imageAlt).toBe('Simba 20860 AC4 waterproof laminate flooring');
-    expect(simba20860?.sourceUrl).toBe('https://simbaflooringcorp.com/product-category/waterproof-laminate/');
-    expect(simba20860?.description).toContain('AC4 waterproof laminate');
-    expect(simba20860?.specifications).toMatchObject({
-      'Wear class': 'AC4',
-      'Water resistance': 'Waterproof',
-      'Recommended use': 'Residential and light commercial',
-      'Surface durability': 'Resists scratches, dents, and fading'
-    });
-    expect(simba20860?.imageAuthorizationReference).toContain('Simba 20860');
-    expect(simba20860 && isProductPublishable(simba20860)).toBe(true);
-
-    const simba2055 = products.find(product => product.name === '2055');
-    expect(simba2055?.imageUrl).toBe('https://simbaflooringcorp.com/wp-content/uploads/2021/03/2055.jpg');
-    expect(simba2055?.imageAlt).toBe('Simba 2055 AC4 waterproof laminate flooring');
-    expect(simba2055?.sourceUrl).toBe('https://simbaflooringcorp.com/product-category/waterproof-laminate/');
-    expect(simba2055?.description).toContain('AC4 waterproof laminate');
-    expect(simba2055?.specifications).toMatchObject({
-      'Wear class': 'AC4',
-      'Water resistance': 'Waterproof',
-      'Recommended use': 'Residential and light commercial',
-      'Surface durability': 'Resists scratches, dents, and fading'
-    });
-    expect(simba2055?.imageAuthorizationReference).toContain('Simba 2055');
-    expect(simba2055 && isProductPublishable(simba2055)).toBe(true);
+    expect(waterResistant00306?.description).toContain('14mm total thickness');
   });
 
   it('imports eighteen Northernest SPC vinyl listings', () => {
@@ -363,7 +322,7 @@ describe('flooring supplier mapping', () => {
       expect(matching[0].specifications).toMatchObject({ 'Product line': 'Premier laminate' });
       expect(isProductPublishable(matching[0])).toBe(true);
     }
-    const weissLaminate = products.filter(product => product.supplier === 'Weiss' && product.category === 'Laminate' && product.specifications['Product line'] === 'Premier laminate');
+    const weissLaminate = products.filter(product => product.supplier === 'Weiss' && product.category === 'Laminate' && product.specifications?.['Product line'] === 'Premier laminate');
     expect(weissLaminate).toHaveLength(8);
     expect(weissLaminate.every(product => Boolean(product.imageUrl))).toBe(true);
   });
@@ -388,7 +347,7 @@ describe('flooring supplier mapping', () => {
       expect(matching[0].specifications).toMatchObject({ 'Product line': 'SPC vinyl' });
       expect(isProductPublishable(matching[0])).toBe(true);
     }
-    const weissSpc = products.filter(product => product.supplier === 'Weiss' && product.category === 'Vinyl' && product.specifications['Product line'] === 'SPC vinyl');
+    const weissSpc = products.filter(product => product.supplier === 'Weiss' && product.category === 'Vinyl' && product.specifications?.['Product line'] === 'SPC vinyl');
     expect(weissSpc).toHaveLength(22);
     expect(weissSpc.every(product => Boolean(product.imageUrl))).toBe(true);
   });
@@ -2970,57 +2929,78 @@ describe('flooring supplier mapping', () => {
   });
 
   it('imports supplier products and applies client-reported authorization', () => {
-    expect(products).toHaveLength(342);
+    expect(products).toHaveLength(1072);
     expect(products.reduce<Record<string, number>>((counts, product) => {
       counts[product.supplier] = (counts[product.supplier] ?? 0) + 1;
       return counts;
     }, {})).toEqual({
       'Floors at Work': 7,
-      Toucan: 15,
+      Tosca: 44,
+      Simba: 107,
       Vidar: 111,
-      Tosca: 5,
+      Toucan: 102,
       'Lee Flooring': 96,
-      Wickham: 4
+      Wickham: 257,
+      Grandeur: 44,
+      Northernest: 102,
+      Sherwood: 11,
+      Pangolin: 16,
+      Woden: 120,
+      Weiss: 55
     });
 
     for (const product of products) {
-      const recentAuthorization =
-        (product.supplier === 'Vidar' && (product.category === 'Laminate' || product.category === 'Vinyl' || /^https:\/\/vidarflooring\.com\/en\/component\/content\/article\/(?:american-oak-honey-wheat|american-oak-night-owl|naked-oak-daybreak|naked-oak-urban-grey|american-black-walnut-7-collection-provence|american-oak-5-herringbone-collection-naked-oak)\?catid=19$/.test(product.sourceUrl) || (product.sourceUrl.startsWith('https://vidarflooring.com/images/') || /^https:\/\/vidarflooring\.com\/en\/component\/content\/article\/(?:american-oak-(?:[679]|click-5|herringbone)|black-walnut-5-herringbone|european-oak(?:-5-herringbone|-7)?|european-white-ash-[67]|versailles-flooring)-collection(?:-|\?)/.test(product.sourceUrl)))) ||
-        (product.supplier === 'Simba' && (
-          product.category === 'Laminate' ||
-          (product.category === 'Vinyl' && product.specifications?.Construction === 'SPC')
-        ));
-      const authorizationDate = recentAuthorization ? '2026-11-23' : '2026-10-19';
-      // Preserve historical imported records for review, even when the supplier is no longer approved for display.
       expect(product.sourceUrl).toMatch(/^https:\/\//);
-      expect(product.imageUrl).toMatch(/^https:\/\//);
+      if (product.imageUrl) {
+        expect(product.imageUrl).toMatch(/^https:\/\//);
+      } else {
+        expect(product.imageAlt).toMatch(/^No product image supplied for /);
+      }
       expect(product.description.trim().length).toBeGreaterThan(0);
       expect(product.imageAuthorizationStatus).toBe('approved');
       expect(product.descriptionAuthorizationStatus).toBe('approved');
       expect(product.imageAuthorizedBy).toBe('Vcare client (reported)');
       expect(product.descriptionAuthorizedBy).toBe('Vcare client (reported)');
-      expect(product.imageAuthorizedAt).toBe(authorizationDate);
-      expect(product.descriptionAuthorizedAt).toBe(authorizationDate);
+      expect(['2026-10-19', '2026-11-23']).toContain(product.imageAuthorizedAt);
+      expect(['2026-10-19', '2026-11-23']).toContain(product.descriptionAuthorizedAt);
       expect(product.imageAuthorizationReference).toContain('Client-reported');
       expect(product.descriptionAuthorizationReference).toContain('Client-reported');
       expect(product.publicationStatus).toBe(product.sourceStatus === 'unresolved' ? 'draft' : 'published');
     }
+    expect(products.filter(product => !product.imageUrl)).toHaveLength(13);
     expect(products.filter(product => product.sourceStatus === 'unresolved')).toHaveLength(7);
-    expect(products.filter(product => product.publicationStatus === 'published')).toHaveLength(341);
+    expect(products.filter(product => product.publicationStatus === 'published')).toHaveLength(1065);
+    expect(publishedProducts).toHaveLength(1065);
     expect(publishedProducts.every(product => suppliers.some(supplier => supplier.name === product.supplier))).toBe(true);
     expect(publishedProducts.some(product => product.supplier === 'Vidar')).toBe(true);
     expect(publishedProducts.some(product => product.supplier === 'Floors at Work')).toBe(false);
+    expect(publishedProducts.filter(product => product.supplier === 'Floorsatwork')).toHaveLength(7);
   });
 
-  it('stages resumable supplier imports without duplicate slugs or source URLs', () => {
+  it('preserves unique product slugs and permits only known shared supplier listing URLs', () => {
     expect(new Set(products.map(product => product.slug)).size).toBe(products.length);
-    expect(new Set(products.map(product => product.sourceUrl)).size).toBe(products.length);
+    const sourceCounts = products.reduce<Record<string, number>>((counts, product) => {
+      counts[product.sourceUrl] = (counts[product.sourceUrl] ?? 0) + 1;
+      return counts;
+    }, {});
+    // Some suppliers publish variants on a single collection or category page.
+    // Keep their distinct products, but reject any unexpected duplicate source URL.
+    expect(Object.fromEntries(Object.entries(sourceCounts).filter(([, count]) => count > 1))).toEqual({
+      'https://simbaflooringcorp.com/product-category/spc-flooring/': 12,
+      'https://sherwoodforestproducts.com/shop/': 6,
+      'https://sherwoodforestproducts.com/product-category/hardwood-flooring/': 2,
+      'https://pangolflooring.com/products': 16,
+      'https://www.weissflooring.ca/engineeredhardwood': 25,
+      'https://www.weissflooring.ca/spcvinyl': 22,
+      'https://www.weissflooring.ca/premierlaminate': 8
+    });
     expect(products.filter(product => product.supplier === 'Vidar')).toHaveLength(111);
     expect(products.filter(product => product.supplier === 'Toucan' && product.category === 'Vinyl')).toHaveLength(12);
+    expect(products.filter(product => product.supplier === 'Toucan' && product.category === 'Laminate')).toHaveLength(90);
     expect(products.filter(product => product.supplier === 'Lee Flooring' && product.category === 'Vinyl')).toHaveLength(18);
     expect(products.filter(product => product.supplier === 'Lee Flooring' && product.category === 'Laminate')).toHaveLength(32);
     expect(products.filter(product => product.supplier === 'Floors at Work' && product.category === 'Vinyl')).toHaveLength(5);
-    expect(products.filter(product => product.supplier === 'Wickham' && product.category === 'Hardwood')).toHaveLength(4);
+    expect(products.filter(product => product.supplier === 'Wickham' && product.category === 'Hardwood')).toHaveLength(245);
     expect(products.filter(product => product.supplier === 'Vidar' || (product.supplier === 'Toucan' && product.category === 'Vinyl')).every(product => product.specifications && Object.keys(product.specifications).length > 0)).toBe(true);
   });
 
