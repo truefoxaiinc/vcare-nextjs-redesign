@@ -29,14 +29,14 @@ const maxPagesPerSupplier = Number(process.env.SUPPLIER_SYNC_MAX_PAGES ?? 500);
 const delayMs = Number(process.env.SUPPLIER_SYNC_DELAY_MS ?? 250);
 const userAgent = 'VcareSupplierCatalogueResearch/1.0 (+https://vcarehardwoodfloors.ca; catalogue metadata discovery)';
 const sleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms));
-const normalizeText = value => typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/\\s+/g, ' ').trim() : '';
+const normalizeText = value => typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/\s+/g, ' ').trim() : '';
 const absoluteUrl = (value, base) => {
   try {
     const url = new URL(value, base);
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
   } catch { return null; }
 };
-const slugify = value => normalizeText(value).toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slugify = value => normalizeText(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 async function fetchText(url) {
   const response = await fetch(url, { headers: { 'user-agent': userAgent, accept: 'text/html,application/xml,application/xhtml+xml,*/*' }, signal: AbortSignal.timeout(20000) });
@@ -45,14 +45,14 @@ async function fetchText(url) {
 }
 
 function extractLocs(xml) {
-  return [...xml.matchAll(/<loc>\\s*([^<]+?)\\s*<\\/loc>/gi)].map(match => match[1].replaceAll('&amp;', '&'));
+  return [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)].map(match => match[1].replaceAll('&amp;', '&'));
 }
 
 async function discoverSitemaps(origin) {
   const candidates = [new URL('/sitemap.xml', origin).href, new URL('/sitemap_index.xml', origin).href];
   const robots = await fetchText(new URL('/robots.txt', origin).href).catch(() => null);
   if (robots) {
-    for (const match of robots.text.matchAll(/^\\s*Sitemap:\\s*(\\S+)/gim)) candidates.unshift(match[1]);
+    for (const match of robots.text.matchAll(/^\s*Sitemap:\s*(\S+)/gim)) candidates.unshift(match[1]);
   }
   const found = new Set();
   const queue = [...new Set(candidates)];
@@ -63,7 +63,7 @@ async function discoverSitemaps(origin) {
       const { text: xml } = await fetchText(sitemapUrl);
       found.add(sitemapUrl);
       for (const loc of extractLocs(xml)) {
-        if (/\\.xml(?:\\?|$)/i.test(loc) && found.size + queue.length < 30) queue.push(loc);
+        if (/\.xml(?:\?|$)/i.test(loc) && found.size + queue.length < 30) queue.push(loc);
       }
     } catch { /* alternate sitemap locations are expected */ }
   }
@@ -84,8 +84,8 @@ function productObjects(value, found = []) {
 
 function extractJsonLd(html) {
   const products = [];
-  for (const match of html.matchAll(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
-    try { productObjects(JSON.parse(match[1].replace(/^\\uFEFF/, '')), products); } catch { /* malformed third-party JSON-LD */ }
+  for (const match of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { productObjects(JSON.parse(match[1].replace(/^\uFEFF/, '')), products); } catch { /* malformed third-party JSON-LD */ }
   }
   return products;
 }
@@ -142,11 +142,11 @@ async function main() {
           const { text: xml } = await fetchText(sitemapUrl);
           for (const loc of extractLocs(xml)) {
             const url = absoluteUrl(loc, supplier.origin);
-            if (url && new URL(url).hostname === new URL(supplier.origin).hostname && !/\\.(?:jpg|jpeg|png|webp|avif|pdf|xml)(?:$|\\?)/i.test(url)) pageUrls.add(url);
+            if (url && new URL(url).hostname === new URL(supplier.origin).hostname && !/\.(?:jpg|jpeg|png|webp|avif|pdf|xml)(?:$|\?)/i.test(url)) pageUrls.add(url);
           }
         } catch (error) { entry.errors.push('Sitemap ' + sitemapUrl + ': ' + error.message); }
       }
-      const candidates = [...pageUrls].filter(url => !/(?:\\/blog\\/|\\/news\\/|\\/about|\\/contact|\\/privacy|\\/terms)/i.test(url)).slice(0, maxPagesPerSupplier);
+      const candidates = [...pageUrls].filter(url => !/(?:\/blog\/|\/news\/|\/about|\/contact|\/privacy|\/terms)/i.test(url)).slice(0, maxPagesPerSupplier);
       entry.candidatePages = candidates.length;
       for (const url of candidates) {
         await sleep(delayMs);
@@ -180,7 +180,7 @@ async function main() {
     uniqueProductRecords: report.products.length
   };
   await mkdir(dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, JSON.stringify(report, null, 2) + '\\n', 'utf8');
+  await writeFile(outputPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
   console.log('Wrote ' + report.products.length + ' product records to ' + outputPath);
   if (report.suppliers.some(item => item.errors.length)) console.warn('Some supplier pages could not be crawled; inspect the report before importing.');
 }
