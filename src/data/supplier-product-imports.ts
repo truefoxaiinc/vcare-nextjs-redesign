@@ -120,7 +120,7 @@ const toucanLuxcoreProducts: Product[] = toucanLuxcore.map(([handle, name, image
   ...publishedImport
 }));
 
-const leeVinylCatalogue = [
+const leeVinylCatalogue: Array<{ name: string; imageUrl: string; sourceUrl: string; specifications: Record<string, string>; description?: string }> = [
   {
     "name": "Ancient",
     "imageUrl": "https://leeflooring.ca/wp-content/uploads/2026/08/Ancient-300x300.webp",
@@ -681,7 +681,7 @@ const leeVinylCatalogue = [
     },
     "description": "Timeless and versatile. Our Lee Vinyl Flooring Collection combines the authentic look of natural wood with the practical benefits of modern technology. Each plank features realistic grain patterns, rich tones, and a durable surface that stands up to everyday wear. Designed for easy installation and effortless maintenance, this collection brings warmth and elegance to any space—without the upkeep of traditional hardwood. Coordinating trims and moldings are available to ensure a seamless finish. Please place accessory orders at least one week in advance and note that all"
   }
-] satisfies Array<{ name: string; imageUrl: string; sourceUrl: string; specifications: Record<string, string>; description?: string }>;
+];
 const leeVinylProducts: Product[] = leeVinylCatalogue.map(({ name, imageUrl, sourceUrl, specifications, description }) => ({
   ...supplierListingProduct('Lee Flooring', 'Vinyl', name, sourceUrl, specifications, imageUrl),
   slug: 'lee-flooring-' + slugPart(specifications.Collection) + '-' + slugPart(name),
@@ -7320,7 +7320,7 @@ const pangolinProducts = pangolinCodes.map(([sku, thickness, underlay]) => {
   };
 });
 
-const wodenCatalogue = [
+const wodenCatalogue: Array<{ name: string; category: Product['category']; imageUrl: string; sourceUrl: string; specifications: Record<string, string> }> = [
   {
     "name": "1001 Sandy Cove",
     "category": "Vinyl",
@@ -8998,7 +8998,7 @@ const wodenCatalogue = [
       "Installation options": "On, above, or below grade"
     }
   }
-] satisfies Array<{ name: string; category: Product['category']; imageUrl: string; sourceUrl: string; specifications: Record<string, string> }>;
+];
 const wodenProducts = wodenCatalogue.map(({ name, category, imageUrl, sourceUrl, specifications }) => supplierListingProduct('Woden', category, name, sourceUrl, specifications, imageUrl));
 
 const weissEngineeredImageUrls: Partial<Record<string, string>> = {
