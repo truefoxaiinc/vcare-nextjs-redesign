@@ -15,6 +15,7 @@ const BASE = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const FILES = {
   'catalog-authorization.ts': 'catalog-authorization.mjs',
   'supplier-product-imports.ts': 'supplier-product-imports.mjs',
+  'toucan-laminate-products.ts': 'toucan-laminate-products.mjs',
   'catalog.ts': 'catalog.mjs',
 };
 const SITE = 'https://www.vcarehardwoodfloors.ca';
@@ -67,7 +68,7 @@ function compileCatalogue(directory) {
     });
     if (result.diagnostics?.length) throw new Error('TypeScript transpilation failed: ' + source);
     const js = result.outputText.replaceAll(
-      /from ['"]@\/data\/(catalog-authorization|supplier-product-imports)['"]/g,
+      /from ['"]@\/data\/(catalog-authorization|supplier-product-imports|toucan-laminate-products)['"]/g,
       (_match, name) => `from './${name}.mjs'`,
     );
     if (js.includes('@/data/')) throw new Error('Unexpected unresolved module alias: ' + source);
